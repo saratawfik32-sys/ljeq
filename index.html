@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سوبر ماركت المهندس PRO</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<style>
+    :root{
+        --dark-teal: #0f766e;
+        --light-teal: #2dd4bf;
+        --gray: #4b5563;
+        --bg: #111827;
+    }
+    *{box-sizing:border-box; font-family: 'Tahoma', sans-serif;}
+    body{margin:0; background:var(--bg); color:#e5e7eb;}
+
+    header{background: linear-gradient(135deg, var(--dark-teal), var(--light-teal)); color:white; padding:15px; text-align:center; position:sticky; top:0;}
+    nav button{margin:5px; padding:10px 15px; background:var(--gray); color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;}
+    nav button.active{background:var(--light-teal); color:var(--dark-teal);}
+
+  .container{max-width:1300px; margin:20px auto; padding:20px;}
+  .card{background:var(--gray); border-radius:12px; padding:20px; margin-bottom:20px; border:2px solid var(--dark-teal);}
+  .card h2{color:var(--light-teal); margin-top:0; border-bottom:2px solid var(--dark-teal); padding-bottom:10px;}
+
+    input, select, button{width:100%; padding:12px; margin:8px 0; border:1px solid var(--dark-teal); border-radius:8px; font-size:15px; background:#374151; color:white;}
+  .btn-main{background: var(--dark-teal); color:white; border:none; cursor:pointer; font-weight:bold;}
+  .btn-main:hover{background: var(--light-teal); color:var(--dark-teal);}
+  .btn-print{background:#10b981; color:white;}
+
+  .products-grid{display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:15px;}
+  .product{background:#374151; border-radius:10px; padding:10px; text-align:center; border:1px solid var(--dark-teal);}
+  .product img{width:100%; height:130px; object-fit:cover; border-radius:8px;}
+  .price{color:var(--light-teal); font-weight:bold; font-size:18px;}
+
+    table{width:100%; border-collapse: collapse; margin-top:15px;}
+    table th{background: var(--dark-teal); color:white; padding:10px;}
+    table td{padding:8px; border-bottom:1px solid var(--dark-teal); text-align:center;}
+
+    footer{background: var(--dark-teal); color:white; text-align:center; padding:15px;}
+  .whatsapp{position:fixed; bottom:20px; left:20px; background:var(--light-teal); color:var(--dark-teal); padding:12px 20px; border-radius:50px; font-weight:bold; text-decoration:none;}
+
+    @media print { body * {visibility:hidden;} #printInvoice, #printInvoice * {visibility:visible;} #printInvoice {position:absolute; left:0; top:0; width:100%; background:white; color:black;} }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🛒 سوبر ماركت المهندس PRO</h1>
+    <nav>
+        <button onclick="showTab('products')" class="active">المنتجات</button>
+        <button onclick="showTab('pos')">الكاشير</button>
+        <button onclick="showTab('stock')">المخزن</button>
+        <button onclick="showTab('reports')">التقارير</button>
+    </nav>
+</header>
+
+<div class="container">
+
+    <!-- 1. المنتجات -->
+    <div id="products">
+        <div class="card">
+            <input type="text" id="search" placeholder="🔍 ابحث عن منتج..." onkeyup="searchProduct()">
+            <h2>منتجاتنا</h2>
+            <div class="products-grid" id="productsGrid"></div>
+        </div>
+    </div>
+
+    <!-- 2. الكاشير -->
+    <div id="pos" class="hidden">
+        <div class="card">
+            <h2>نقطة البيع POS</h2>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <div>
+                    <input type="text" id="pbarcode" placeholder="امسح الباركود او اكتب اسم المنتج">
+                    <input type="number" id="pqty" placeholder="الكمية" value="1">
+                    <button class="btn-main" onclick="addToCart()">إضافة للفاتورة</button>
+                    <input type="number" id="discount" placeholder="خصم %" onkeyup="updateCart()">
+                </div>
+                <div>
+                    <h3 style="color:var(--light-teal)">الفاتورة الحالية</h3>
+                    <table id="cartTable"><thead><tr><th>المنتج</th><th>كمية</th><th>السعر</th><th>حذف</th></tr></thead><tbody></tbody></table>
+                    <h3 id="subtotal">المجموع: 0 ج</h3>
+                    <h3 id="total">الصافي: 0 ج</h3>
+                    <button class="btn-print" onclick="printInvoice()">🖨️ طباعة الفاتورة</button>
+                    <button class="btn-main" onclick="checkout()">إتمام البيع</button>
+                </div>
+            </div>
+        </div>
+        <div id="printInvoice" class="hidden"></div>
+    </div>
+
+    <!-- 3. المخزن -->
+    <div id="stock" class="hidden">
+        <div class="card">
+            <h2>إضافة منتج جديد</h2>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <input type="text" id="sname" placeholder="اسم المنتج">
+                <input type="text" id="sbarcode" placeholder="الباركود">
+                <input type="number" id="sprice" placeholder="سعر البيع">
+                <input type="number" id="scost" placeholder="سعر التكلفة">
+                <input type="number" id="sstock" placeholder="الكمية">
+                <input type="text" id="simg" placeholder="رابط الصورة">
+            </div>
+            <svg id="barcode"></svg>
+            <button class="btn-main" onclick="generateBarcode()">توليد باركود</button>
+            <button class="btn-main" onclick="addProduct()">حفظ المنتج</button>
+        </div>
+        <div class="card">
+            <h2>جرد المخزن</h2>
+            <table id="stockTable"><thead><tr><th>صورة</th><th>الاسم</th><th>باركود</th><th>السعر</th><th>الكمية</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+    <!-- 4. التقارير -->
+    <div id="reports" class="hidden">
+        <div class="card">
+            <h2>تقرير المبيعات</h2>
+            <h3 id="totalSales" style="color:var(--light-teal)">إجمالي المبيعات: 0 فاتورة</h3>
+            <table id="salesTable"><thead><tr><th>الوقت</th><th>عدد المنتجات</th><th>الإجمالي</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <p>سوبر ماركت المهندس | للتواصل واتساب: 01115318866</p>
+</footer>
+
+<a href="https://wa.me/201115318866" class="whatsapp" target="_blank">واتساب 01115318866</a>
+
+<script>
+    let products = JSON.parse(localStorage.getItem('products')) || [
+        {name:"حليب المراعي", barcode:"622300123", price:25, cost:20, stock:50, img:"https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400"},
+        {name:"خبز", barcode:"622300124", price:5, cost:3, stock:100, img:"https://images.unsplash.com/photo-1549931319-a545dcf3bc73?w=400"},
+        {name:"شيبسي", barcode:"622300125", price:10, cost:7, stock:80, img:"https://images.unsplash.com/photo-1621939514649-280e2ee25f60?w=400"}
+    ];
+    let cart = []; let subtotal = 0; let sales = JSON.parse(localStorage.getItem('sales')) || [];
+
+    window.onload = function(){ showTab('products'); showProducts(); showStock(); showReports(); }
+
+    function showTab(tab){
+        document.querySelectorAll('#products,#pos,#stock,#reports').forEach(el=>el.classList.add('hidden'));
+        document.getElementById(tab).classList.remove('hidden');
+        document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    function showProducts(){
+        productsGrid.innerHTML='';
+        products.forEach(p=>{
+            productsGrid.innerHTML += `<div class="product"><img src="${p.img}"><h3>${p.name}</h3><p class="price">${p.price} ج</p><p>المخزون: ${p.stock}</p><svg id="b${p.barcode}"></svg></div>`;
+            JsBarcode(`#b${p.barcode}`, p.barcode, {height:30});
+        });
+    }
+
+    function searchProduct(){ let val=search.value.toLowerCase(); document.querySelectorAll('.product').forEach(p=>{p.style.display=p.innerText.toLowerCase().includes(val)?'block':'none'}); }
+
+    function addToCart(){
+        let p = products.find(x=>x.barcode==pbarcode.value || x.name.includes(pbarcode.value));
+        if(!p){alert('المنتج مش موجود'); return;}
+        let item = {name:p.name, price:p.price, qty:+pqty.value};
+        cart.push(item); subtotal += item.price * item.qty; updateCart(); pbarcode.value='';
+    }
+    function updateCart(){
+        cartTable.querySelector('tbody').innerHTML='';
+        cart.forEach((item,i)=>{cartTable.querySelector('tbody').innerHTML+=`<tr><td>${item.name}</td><td>${item.qty}</td><td>${item.price*item.qty}</td><td><button onclick="removeItem(${i})">X</button></td></tr>`});
+        let discountVal = +discount.value || 0;
+        let totalVal = subtotal - (subtotal*discountVal/100);
+        subtotalEl.innerText=`المجموع: ${subtotal} ج`;
+        totalEl.innerText=`الصافي: ${totalVal} ج`;
+    }
+    function removeItem(i){ subtotal -= cart[i].price*cart[i].qty; cart.splice(i,1); updateCart(); }
+
+    function printInvoice(){
+        let date = new Date().toLocaleString('ar-EG');
+        let items = cart.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price*i.qty}</td></tr>`).join('');
+        printInvoice.innerHTML = `<div style="padding:20px;"><h2>سوبر ماركت المهندس</h2><p>التاريخ: ${date}</p><table border="1" width="100%"><tr><th>المنتج</th><th>الكمية</th><th>السعر</th></tr>${items}<tr><td colspan="2">الإجمالي</td><td>${document.getElementById('total').innerText}</td></tr></table><p>شكرا لزيارتكم - 01115318866</p></div>`;
+        window.print();
+    }
+
+    function checkout(){
+        sales.push({time:new Date().toLocaleString('ar-EG'), items:cart.length, total:document.getElementById('total').innerText});
+        localStorage.setItem('sales', JSON.stringify(sales));
+        alert('تم البيع'); cart=[]; subtotal=0; updateCart(); showReports();
+    }
+
+    function generateBarcode(){ JsBarcode("#barcode", sbarcode.value, {format:"CODE128"}); }
+    function addProduct(){
+        let p = {name:sname.value, barcode:sbarcode.value, price:+sprice.value, cost:+scost.value, stock:+sstock.value, img:simg.value};
+        products.push(p); localStorage.setItem('products', JSON.stringify(products));
+        sname.value=sbarcode.value=sprice.value=scost.value=sstock.value=simg.value=''; showProducts(); showStock();
+    }
+    function showStock(){
+        stockTable.querySelector('tbody').innerHTML='';
+        products.forEach(p=>{stockTable.querySelector('tbody').innerHTML+=`<tr><td><img src="${p.img}" width="40"></td><td>${p.name}</td><td>${p.barcode}</td><td>${p.price}</td><td>${p.stock}</td></tr>`});
+    }
+
+    function showReports(){
+        totalSales.innerText=`إجمالي المبيعات: ${sales.length} فاتورة`;
+        salesTable.querySelector('tbody').innerHTML='';
+        sales.forEach(s=>{salesTable.querySelector('tbody').innerHTML+=`<tr><td>${s.time}</td><td>${s.items} منتج</td><td>${s.total}</td></tr>`});
+    }
+</script>
+</body>
+</html>
